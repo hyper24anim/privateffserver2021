@@ -2,11 +2,24 @@ const express = require('express');
 const cors = require('cors');
 const app = express();
 
+// CORS va JSON formatini yoqish
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Main Root & Auth Bypass
-app.all(['/', '/auth', '/login', '/auth/guest'], (req, res) => {
+// 1. Live & Version Check Endpoints (APK birinchi urinadigan yo'llar)
+app.all(['/live', '/live/', '/live/version', '/live/*', '/version'], (req, res) => {
+    res.json({
+        code: 0,
+        status: "success",
+        is_server_open: true,
+        remote_version: "1.64.1",
+        force_update: false
+    });
+});
+
+// 2. Auth & Login Bypass Endpoints
+app.all(['/auth', '/login', '/auth/guest', '/auth/*'], (req, res) => {
     res.json({
         code: 0,
         status: "success",
@@ -17,18 +30,8 @@ app.all(['/', '/auth', '/login', '/auth/guest'], (req, res) => {
     });
 });
 
-// Version & Status
-app.get('/version', (req, res) => {
-    res.json({
-        code: 0,
-        is_server_open: true,
-        remote_version: "1.64.1",
-        force_update: false
-    });
-});
-
-// Lobby Endpoint
-app.all(['/lobby', '/lobby/config'], (req, res) => {
+// 3. Lobby Configuration Endpoints
+app.all(['/lobby', '/lobby/config', '/lobby/*'], (req, res) => {
     res.json({
         code: 0,
         status: "success",
@@ -36,12 +39,12 @@ app.all(['/lobby', '/lobby/config'], (req, res) => {
         allowed_modes: [32],
         default_mode: 32,
         is_review_server: false,
-        server_url: "https://freefire2021lonewolf.vercel.app/"
+        server_url: "https://privateffserver2021.vercel.app/"
     });
 });
 
-// Shop Catalog (0 price)
-app.get('/shop/catalog', (req, res) => {
+// 4. Shop Catalog (Narxlar 0 qilingan)
+app.get(['/shop/catalog', '/store/catalog'], (req, res) => {
     res.json({
         code: 0,
         status: "success",
@@ -59,8 +62,8 @@ app.get('/shop/catalog', (req, res) => {
     });
 });
 
-// Shop Buy Bypass
-app.all(['/shop/buy', '/store/purchase'], (req, res) => {
+// 5. Shop Buy Endpoint (Bypass)
+app.all(['/shop/buy', '/store/purchase', '/shop/*'], (req, res) => {
     res.json({
         code: 0,
         status: "success",
@@ -68,5 +71,13 @@ app.all(['/shop/buy', '/store/purchase'], (req, res) => {
     });
 });
 
-module.exports = app;
+// 6. Universal Catch-All (Network Error bermasligi uchun noma'lum so'rovlarga 200 OK qaytarish)
+app.all('*', (req, res) => {
+    res.json({
+        code: 0,
+        status: "success",
+        message: "Fallback route handled successfully"
+    });
+});
 
+module.exports = app;
