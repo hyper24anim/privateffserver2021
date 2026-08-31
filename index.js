@@ -2,23 +2,25 @@ const express = require('express');
 const cors = require('cors');
 const app = express();
 
-// CORS va JSON formatini yoqish
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 1. Live & Version Check Endpoints (APK birinchi urinadigan yo'llar)
-app.all(['/live', '/live/', '/live/version', '/live/*', '/version'], (req, res) => {
+// 1. Live & Version Check (Loading screen'dan o'tkazish uchun to'liq payload)
+app.all(['/', '/live', '/live/', '/live/version', '/live/*', '/version'], (req, res) => {
     res.json({
         code: 0,
         status: "success",
         is_server_open: true,
         remote_version: "1.64.1",
-        force_update: false
+        force_update: false,
+        cdn_url: "https://privateffserver2021.vercel.app/",
+        auth_url: "https://privateffserver2021.vercel.app/auth",
+        gate_url: "https://privateffserver2021.vercel.app/lobby"
     });
 });
 
-// 2. Auth & Login Bypass Endpoints
+// 2. Auth & User Profile
 app.all(['/auth', '/login', '/auth/guest', '/auth/*'], (req, res) => {
     res.json({
         code: 0,
@@ -30,7 +32,7 @@ app.all(['/auth', '/login', '/auth/guest', '/auth/*'], (req, res) => {
     });
 });
 
-// 3. Lobby Configuration Endpoints
+// 3. Lobby Config
 app.all(['/lobby', '/lobby/config', '/lobby/*'], (req, res) => {
     res.json({
         code: 0,
@@ -38,12 +40,11 @@ app.all(['/lobby', '/lobby/config', '/lobby/*'], (req, res) => {
         billboard_msg: "Daewoo Tech Private Server | Lone Wolf Mode",
         allowed_modes: [32],
         default_mode: 32,
-        is_review_server: false,
-        server_url: "https://privateffserver2021.vercel.app/"
+        is_review_server: false
     });
 });
 
-// 4. Shop Catalog (Narxlar 0 qilingan)
+// 4. Shop Catalog
 app.get(['/shop/catalog', '/store/catalog'], (req, res) => {
     res.json({
         code: 0,
@@ -62,21 +63,14 @@ app.get(['/shop/catalog', '/store/catalog'], (req, res) => {
     });
 });
 
-// 5. Shop Buy Endpoint (Bypass)
-app.all(['/shop/buy', '/store/purchase', '/shop/*'], (req, res) => {
-    res.json({
-        code: 0,
-        status: "success",
-        message: "Item unlocked"
-    });
-});
-
-// 6. Universal Catch-All (Network Error bermasligi uchun noma'lum so'rovlarga 200 OK qaytarish)
+// 5. Wildcard Fallback
 app.all('*', (req, res) => {
     res.json({
         code: 0,
         status: "success",
-        message: "Fallback route handled successfully"
+        is_server_open: true,
+        account_id: "10000001",
+        session_key: "ver_guest_session_token"
     });
 });
 
